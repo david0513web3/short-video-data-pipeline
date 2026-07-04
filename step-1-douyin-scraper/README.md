@@ -1,106 +1,98 @@
 # 第一步：抖音数据采集
 
-使用无头浏览器自动登录抖音创作者后台，采集核心数据并每日追加到本地。
+用工具自动抓取抖音创作者后台的数据，每天自动帮你记下来。
 
-## 数据采集字段
+## 它采集什么？
 
-| 字段 | 说明 |
-|------|------|
-| 粉丝数 | 当前总粉丝数 |
-| 关注数 | 当前关注数 |
-| 获赞总数 | 累计获赞 |
-| 作品总数 | 累计发布作品数 |
-| 本周新增视频 | 本周发布的新视频数 |
-| 累计变现 | 累计抖币/收入 |
-| 近30天变现 | 近30天收入 |
+| 数据 | 例子 | 说明 |
+|:----:|:----:|------|
+| 粉丝数 | 1734 | 当前总粉丝 |
+| 获赞数 | 28500 | 累计获赞 |
+| 作品数 | 164 | 累计发布视频数 |
+| 本周新增 | 7 | 本周新发了多少条 |
+| 累计变现 | 44.49 元 | 赚了多少钱（抖币/收入） |
 
 ## 安装
 
+### 1. 先安装工具
+
 ```bash
+# 从你的项目目录进去
+cd short-video-data-pipeline
+
 # 克隆数据采集工具
 git clone https://github.com/david0513web3/douyin-data-scraper.git
 cd douyin-data-scraper
 
-# 一键安装（.venv + playwright + chromium + 生成配置）
+# 一键安装（自动建虚拟环境 + 装 Playwright + 下 Chromium）
 ./setup.sh
-
-# 编辑配置
-vim config.json   # 填写 client_name，可选开启飞书推送
 ```
 
-### config.json 配置说明
+### 2. 配置
+
+```bash
+# 编辑配置，只需要改你的名字
+vim config.json
+```
+
+`config.json` 长这样：
 
 ```json
 {
-  "client_name": "你的抖音号名称",
-  "data_dir": "data",                    // 数据存放目录
+  "client_name": "你的抖音号名字",
+  "data_dir": "data",
   "feishu": {
-    "enabled": false,                    // true=推送飞书复盘文档
-    "lark_profile": "default",           // lark-cli 身份
-    "doc_id": "飞书文档 token"            // 飞书文档 ID
+    "enabled": false
   }
 }
 ```
 
-## 登录
+> 小提示：`feishu.enabled` 先保持 `false`，等第二步再开飞书。
+
+### 3. 登录（只需一次）
 
 ```bash
-# 弹 Chrome 窗口，用目标抖音号 App 扫码登录创作者后台
+# 弹出一个 Chrome 窗口，用抖音 App 扫码登录
 ./.venv/bin/python login.py
 ```
 
-> 登录是一次性的，后续自动采集不需要再登录。
+> 这一步是用你的抖音号登录创作者后台。登录一次后就不用再登录了。
 
-## 手动采集
+## 手动采集测试
 
 ```bash
 ./run.sh
 ```
 
-会在 `data_dir` 下生成：
-- `抖音数据复盘.md` — 累积复盘表，每天一行
-- `history.jsonl` — 原始数据 JSON 行
-
-## 每日自动采集（macOS）
-
-```bash
-# 每天早上 9:00 自动抓取
-./install-cron.sh --config config.json --hour 9 --minute 0
-
-# 卸载定时任务
-./install-cron.sh --uninstall --config config.json
-```
-
-## 多账号管理
-
-每个抖音号独立一份 config：
-
-```bash
-cp config.example.json accountA.json   # 编辑 accountA.json
-cp config.example.json accountB.json   # 编辑 accountB.json
-./.venv/bin/python login.py --config accountA.json
-./.venv/bin/python run.sh --config accountA.json
-```
-
-## 产出物
-
-运行后本地数据目录结构：
-
+成功后能看到：
 ```
 data/
-├── 抖音数据复盘.md         # ← 人类可读的复盘表（供第二步使用）
-└── history.jsonl          # ← 原始 JSON 数据（供脚本处理）
+├── 抖音数据复盘.md    ← 可以打开看看，数据已经抓下来了
+└── history.jsonl
 ```
 
-### 复盘表格式示例
+## 设置每天自动采集（推荐）
 
-```markdown
-# 抖音数据复盘 - 清水湖
-
-| 日期 | 粉丝 | 获赞 | 作品 | 本周新增视频 | 累计变现 |
-|------|------|------|------|-------------|---------|
-| 2026-07-03 | 1734 | 28500 | 164 | 7 | 44.49 |
-| 2026-06-26 | 1717 | ... | 157 | 5 | 44.49 |
+```bash
+# 每天早上 9 点自动抓取
+./install-cron.sh --config config.json --hour 9 --minute 0
 ```
 
-> ✅ 完成这一步后，进入 [第二步：Obsidian + 飞书复盘](../step-2-obsidian-feishu/README.md)
+设置好之后就不用管了，每天它会自己跑。
+
+---
+
+## 常见问题
+
+**Q：我没有创作者后台权限怎么办？**
+A：只要发过视频就有权限。用抖音 App → 我 → 右上角三条杠 → 创作者中心，就能进。
+
+**Q：登录弹出的页面打不开？**
+A：确保电脑网络正常，Chrome 能打开网页。如果扫码没反应，试试重新运行 `login.py`。
+
+**Q：采集完怎么看数据？**
+A：打开 `data/抖音数据复盘.md` 文件就能看到。
+
+---
+
+> ✅ 完成这一步后，进入 [第二步：数据沉淀与复盘](../step-2-obsidian-feishu/README.md)

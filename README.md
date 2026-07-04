@@ -1,81 +1,50 @@
 # 短视频打卡数据管线
 
-**抖音数据采集 → Obsidian 复盘 → 飞书打卡填写**
+**抖音数据采集 → 自动复盘 → 社群打卡**
 
-完整的自动化管线，从抖音账号数据采集到社群打卡表格填写，全流程打通。
+三步完成：把抖音数据自动抓下来，生成复盘文档，再填到社群打卡表格。
 
-## 管线总览
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                  短视频打卡数据管线                         │
-├─────────────┬─────────────────┬──────────────────────────┤
-│  第一步      │  第二步          │  第三步                  │
-│  数据采集    │  数据沉淀 & 复盘   │  社群打卡                │
-├─────────────┼─────────────────┼──────────────────────────┤
-│  抖音创作者   │  Obsidian 每日    │  第三方社群表格统计 + 填写 │
-│  后台自动抓数  │  记录 + 飞书复盘   │                          │
-│             │  文档自动生成      │                          │
-├─────────────┼─────────────────┼──────────────────────────┤
-│  每天自动     │  每天自动         │  每周手动/自动触发         │
-│  9:00 执行   │  抓数后执行       │                          │
-└─────────────┴─────────────────┴──────────────────────────┘
-```
-
-## 目录结构
+适合参加打卡社群的小伙伴（如姜胡说·聂风打卡社群），**一个人、一个抖音号、每周自动完成打卡作业**。
 
 ```
-short-video-data-pipeline/
-├── README.md                        # 本文件 - 管线总说明
-├── step-1-douyin-scraper/           # 第一步：抖音数据采集
-│   └── README.md                    # 采集工具安装与使用
-├── step-2-obsidian-feishu/          # 第二步：Obsidian + 飞书复盘
-│   ├── README.md                    # 复盘文档生成说明
-│   ├── obsidian-template.md         # Obsidian 每日复盘模板
-│   └── feishu-review-template.xml   # 飞书复盘文档 XML 模板
-├── step-3-community-checkin/        # 第三步：社群打卡填写
-│   ├── README.md                    # 打卡表格填写说明
-│   ├── feishu-sheet-write.sh        # 飞书表格写入脚本
-│   └── checkin-mapping-example.sh   # 社群打卡映射示例
-├── examples/                        # 完整流程示例
-│   └── full-workflow.md             # 一个完整的操作示例
-└── tools/                           # 公用工具
-    ├── lark-auth.sh                 # 飞书认证脚本
-    └── requirements.txt             # Python 依赖
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│  第一步       │     │  第二步       │     │  第三步       │
+│  数据采集      │ ──→ │  数据沉淀      │ ──→ │  社群打卡      │
+│              │     │              │     │              │
+│  抖音创作者后台 │     │  Obsidian复盘  │     │  填入社群表格   │
+│  自动抓取数据   │     │  + 飞书文档     │     │  （聂风等社群） │
+└──────────────┘     └──────────────┘     └──────────────┘
 ```
+
+## 你需要准备什么？
+
+1. ✅ **一个抖音号** — 有创作者后台权限（发过视频就能进后台）
+2. ✅ **一台 Mac 电脑** — 用于跑采集脚本
+3. ✅ **一个飞书账号** — 接收复盘文档和使用打卡表格
+4. ✅ **社群打卡文档的链接** — 从群里拿到即可
 
 ## 快速开始
 
-### 前置条件
-
-- macOS 系统（第一步用到 launchd 定时任务）
-- Python 3.9+
-- 抖音创作者后台账号
-- 飞书账号（用于第二步、第三步）
-- 已安装 `lark-cli`（飞书命令行工具）
-
-### 安装 `lark-cli`
-
 ```bash
-# 从飞书开放平台下载安装：https://open.feishu.cn/document/tools/cli
-# 安装后完成用户认证
-lark-cli auth login --domain all --no-wait --json
-# 扫码授权全部权限
+# 下载项目
+git clone https://github.com/david0513web3/short-video-data-pipeline.git
+cd short-video-data-pipeline
+
+# 看你想走哪一步
+open step-1-douyin-scraper/README.md    # 先配数据采集
+open step-2-obsidian-feishu/README.md   # 再看复盘文档
+open step-3-community-checkin/README.md # 最后社群打卡
 ```
 
-### 分步指南
+## 三步总览
 
-| 步骤 | 说明 | 操作文档 |
-|:----:|------|----------|
-| 1 | 部署抖音数据采集工具 | [step-1-douyin-scraper/README.md](step-1-douyin-scraper/README.md) |
-| 2 | 配置 Obsidian 记录 + 飞书复盘文档 | [step-2-obsidian-feishu/README.md](step-2-obsidian-feishu/README.md) |
-| 3 | 配置社群打卡表格填写 | [step-3-community-checkin/README.md](step-3-community-checkin/README.md) |
-
-### ⭐ 一键全流程（推荐）
-
-下载本仓库后，从第三步的配置示例复制修改，运行示例即可看到完整效果。
+| 步骤 | 做什么 | 需要手动 | 一次还是每周 |
+|:----:|-------|:--------:|:----------:|
+| 1 | 抖音数据自动采集 | 首次登录扫码 | **一次配置，每天自动** |
+| 2 | 生成复盘文档 + Obsidian 记录 | 配置脚本变量 | **每周跑一次** |
+| 3 | 填入社群打卡表格 | 填三个数字 | **每周跑一次** |
 
 ---
 
-> 💡 本管线由 **清水湖（David）** 设计并实践，开源给社群小伙伴使用。
-> GitHub: [github.com/david0513web3/short-video-data-pipeline](https://github.com/david0513web3/short-video-data-pipeline)
+> 💡 本管线由 **清水湖** 设计并实践，开源给社群小伙伴。
+> 有问题可以去群里问，或者提 GitHub Issue。

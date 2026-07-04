@@ -1,140 +1,99 @@
-# 第三步：社群打卡填写
+# 第三步：社群打卡
 
-将汇总数据填入第三方社群指定的飞书打卡表格（如聂风打卡社群的「成员飞书记录表」）。
+把每周的数据填到社群打卡表格里（比如聂风打卡社群的「成员飞书记录表」）。
 
-## 什么是社群打卡？
+## 这是什么？
 
-许多社群（如姜胡说·聂风打卡社群）会要求成员每周把数据填入一个共享的飞书表格：
+很多社群要求成员每周把数据填到共享飞书表格里。以前要手动打开表格填，现在用命令一键写入。
 
-| 组别 | 成员 | 视频数量 | 粉丝总数 | 变现金额 |
-|:----:|:----:|:--------:|:--------:|:--------:|
-| 5组 | 清水湖 | 7 | 1734 | 44.49 |
-
-社群不同，表格结构和填写要求也不同。本步提供通用的操作流程。
-
-## 一步操作脚本
-
-参考 [`feishu-sheet-write.sh`](feishu-sheet-write.sh) 脚本，配置好参数后一键写入：
-
-```bash
-# 配置环境变量
-export LARK_DOC_URL="https://xxx.feishu.cn/docx/文档ID"
-export LARK_SHEET_TOKEN="电子表格token"
-export LARK_SHEET_ID="工作表ID"
-export MEMBER_NAME="清水湖"
-export VIDEO_COUNT=7
-export FANS_COUNT=1734
-export INCOME=44.49
-
-# 执行写入
-bash feishu-sheet-write.sh
+```
+社群表格长这样：
+┌─────┬──────┬──────┬──────┬──────┐
+│ 组别 │ 成员  │ 视频数 │ 粉丝数 │ 收入  │
+├─────┼──────┼──────┼──────┼──────┤
+│ 5组  │ 清水湖 │  7   │ 1734 │44.49 │
+└─────┴──────┴──────┴──────┴──────┘
 ```
 
-## 通用操作流程
-
-### 1. 找到打卡文档中的嵌入表格
-
-社群打卡文档通常是一篇飞书文档，里面嵌了一张电子表格。
+## 准备工作
 
 ```bash
-# 打开文档查看结构
-lark-cli docs +fetch --doc "文档URL" --scope outline
+# 1. 确保已安装 lark-cli
+lark-cli --version
 
-# 找到「成员飞书记录表」章节的 block-id，获取嵌入的表格信息
-lark-cli docs +fetch --doc "文档URL" \
-  --scope section --start-block-id "章节block-id" --detail full
+# 2. 完成飞书认证
+lark-cli auth login --domain all --no-wait --json
+# 用飞书 App 扫码就行
 ```
 
-返回中会出现：
-```xml
-<sheet token="表格token" sheet-id="工作表ID"></sheet>
+## 操作步骤
+
+### Step 1：找到社群打卡文档的链接
+
+从群里拿到文档链接，类似：
+```
+https://xxx.feishu.cn/docx/WxlJdfQRuoQLcyxcit1c2w3FnQg
 ```
 
-### 2. 查找自己在表格中的位置
+### Step 2：查找自己在表格中的行号
 
 ```bash
-# 搜索成员名称
+# 用你的微信名搜索（改成你自己的名字）
 lark-cli sheets +cells-search \
-  --spreadsheet-token "表格token" \
-  --sheet-id "工作表ID" \
+  --url "文档链接" \
   --find "你的微信名"
 ```
 
-记录你的行号。
+记录返回的行号（比如 `138`）。
 
-### 3. 确定要填写的列
-
-读取表头确认本周数据要填在哪三列：
+### Step 3：查看表头，确认填哪几列
 
 ```bash
-# 读表头（row 1-2）确认列对应关系
+# 读表头，看看第一周的数据在哪三列
 lark-cli sheets +csv-get \
-  --spreadsheet-token "表格token" \
-  --sheet-id "工作表ID" \
-  --range "A1:Q2"
+  --url "文档链接" \
+  --range "A1:K2"
 ```
 
-典型的7月第一周列映射：
+> 一般 7 月第一周是 F 列（视频数）、G 列（粉丝数）、H 列（收入）。
 
-| 列 | 字段 | 说明 |
-|:--:|------|------|
-| F | 视频数量 | 本周新增视频数 |
-| G | 粉丝总数 | 当前累计粉丝数 |
-| H | 收入总和 | 自媒体系+AI变现金额 |
-
-### 4. 写入数据
+### Step 4：写入数据
 
 ```bash
+# 把下面三个数字改成你的数据
 lark-cli sheets +cells-set \
-  --spreadsheet-token "表格token" \
-  --sheet-id "工作表ID" \
+  --url "文档链接" \
   --range "F138:H138" \
   --cells '[[{"value":7},{"value":1734},{"value":44.49}]]' \
   --as user
 ```
 
-### 5. 验证
+> 注意：行号（138）和列号（F/G/H）替换成 Step 2、3 里查到的。
+
+### Step 5：确认数据写进去了
 
 ```bash
 lark-cli sheets +csv-get \
-  --spreadsheet-token "表格token" \
-  --sheet-id "工作表ID" \
+  --url "文档链接" \
   --range "F138:H138"
 ```
 
-## 不同社群的打卡配置
-
-每个社群可能有不同的表格结构和字段名称。参考 [`checkin-mapping-example.sh`](checkin-mapping-example.sh) 配置映射关系。
-
-### 常见社群打卡需求
-
-| 社群 | 表格字段 | 注意 |
-|------|---------|------|
-| 聂风打卡社群 | 视频数量 / 粉丝总数 / 变现金额 | 每周三列（F/G/H），7月第一周 |
-| 其他社群 | 视情况而定 | 先读表头确定列映射 |
-
-## 权限问题
-
-如果提示 `40403 no permission`：
+## 如果提示没有权限
 
 ```bash
-# 方法1: 在飞书页面点击「申请编辑权限」
-# 方法2: 使用命令行申请
-lark-cli drive +apply-permission \
-  --token "文档token" \
-  --type sheet \
-  --perm edit \
-  --remark "请给编辑权限，谢谢" \
-  --as user
-
-# 方法3: 联系社群管理员加权限
+# 在社群文档页面点击「申请编辑权限」
+# 或者找组长/班长帮你加一下权限
 ```
 
-## 定时打卡（进阶）
+---
 
-配合 macOS launchd 或 crontab，可以实现每周自动打卡：
+## 给小白的一句话总结
 
-```bash
-# 每周日 20:00 执行打卡
-0 20 * * 0 cd /path/to/project && bash feishu-sheet-write.sh
-```
+1. 复制社群打卡文档链接
+2. 搜自己的名字 -> 拿到行号
+3. 读表头 -> 确认列号
+4. 填入三个数字（视频数、粉丝数、收入）
+5. 搞定 ✅
+
+> 💡 配置好之后可以用 [`feishu-sheet-write.sh`](feishu-sheet-write.sh) 脚本一键打卡，
+> 也可以设置每周定时自动打卡。

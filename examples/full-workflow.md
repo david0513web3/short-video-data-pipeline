@@ -1,106 +1,100 @@
-# 完整流程示例：以「清水湖」为例
+# 完整流程演示
 
-本文以一个真实案例展示整个管线如何运作。
+以一个新人小白的视角，走一遍完整流程。
 
 ## 背景
 
-清水湖（David）有两个抖音账号：
-- **聊 AI** — 96 个视频，927 粉丝，累计变现 15.25 元
-- **要成长** — 68 个视频，807 粉丝，累计变现 29.24 元
+小明刚加入打卡社群，他的任务是：
+- ✅ 每周拍视频发抖音
+- ✅ 把抖音数据填到社群飞书表格里
+- ✅ 每周写点复盘
 
-参加姜胡说·聂风打卡社群（第5组），需要每周把数据填入社群飞书表格。
+他只有一个抖音号，叫「小明爱生活」。
 
-## 完整流程
+## 开始！
 
-### Step 1：数据采集
+### 📦 下载工具
 
 ```bash
-# 进入数据采集工具目录
+git clone https://github.com/david0513web3/short-video-data-pipeline.git
+cd short-video-data-pipeline
+
+# 进入采集工具
+git clone https://github.com/david0513web3/douyin-data-scraper.git
 cd douyin-data-scraper
-
-# 配置账号A
-cp config.example.json config-liao-ai.json
-# 编辑：client_name="聊AI", 填好抖音号对应的信息
-./.venv/bin/python login.py --config config-liao-ai.json   # 扫码登录抖音创作者后台
-./run.sh --config config-liao-ai.json                       # 采集数据
-
-# 配置账号B（第二个抖音号同理）
-cp config.example.json config-yaochengzhang.json
-# 编辑：client_name="要成长"
-./.venv/bin/python login.py --config config-yaochengzhang.json
-./run.sh --config config-yaochengzhang.json
+./setup.sh
 ```
 
-### Step 2：数据汇总 + 飞书复盘
-
-把两个账号的数据合并，生成飞书复盘文档：
+### 📝 配置
 
 ```bash
-# 汇总数据（手动计算或写脚本）
-# 聊AI: 视频96, 粉丝927, 收入15.25
-# 要成长: 视频68, 粉丝807, 收入29.24
-# ─────────────────────────────
-# 合计:  视频164, 粉丝1734, 收入44.49
-
-# 创建飞书复盘文档
-lark-cli docs +create --content '
-<title>每周数据复盘 - 清水湖</title>
-<p>数据时点：2026-07-03 09:00 / 18:01</p>
-<h2>📊 累计总量</h2>
-<table>
-  <tr><td>视频发布总数</td><td>164</td></tr>
-  <tr><td>粉丝总量</td><td>1734</td></tr>
-  <tr><td>收入总和</td><td>44.49 元</td></tr>
-</table>
-<h2>📈 本周新增</h2>
-<table>
-  <tr><td>新增视频</td><td>7</td></tr>
-  <tr><td>新增粉丝</td><td>17</td></tr>
-  <tr><td>新增收入</td><td>0.00 元</td></tr>
-</table>
-<h2>📝 每日写点什么</h2>
-<p>（本周写了...）</p>
-' --as user
+vim config.json
 ```
 
-### Step 3：社群打卡填写
+改成：
+
+```json
+{
+  "client_name": "小明爱生活",
+  "data_dir": "data",
+  "feishu": { "enabled": false }
+}
+```
+
+### 📱 登录
 
 ```bash
-# 1. 找到自己在社群表格中的行号（138行）
+./.venv/bin/python login.py
+```
+
+弹出一个 Chrome 窗口，用抖音 App 扫码登录创作者后台。
+
+### ⚡ 测试采集
+
+```bash
+./run.sh
+```
+
+看到 `data/抖音数据复盘.md` 文件中有数据出来，就说明成功了。
+
+### ⏰ 设置每天自动跑
+
+```bash
+./install-cron.sh --config config.json --hour 9 --minute 0
+```
+
+这样每天早上 9 点自动采集，小明什么都不用做了。
+
+---
+
+### 📋 每周打卡
+
+周五/周日的时候，小明来做打卡：
+
+```bash
+# 1. 在群里复制打卡文档链接
+# 2. 搜自己的名字
 lark-cli sheets +cells-search \
-  --spreadsheet-token "IEDWsWjpghNVdnth8a9cBSpQntb" \
-  --sheet-id "ZFSQ5q" \
-  --find "清水湖"
+  --url "https://xxx.feishu.cn/docx/xxx" \
+  --find "小明爱生活"
+# → 找到行号是 138
 
-# 2. 写入数据（7月第一周）
+# 3. 读表头
+lark-cli sheets +csv-get --url "..." --range "A1:K2"
+
+# 4. 用采集到的数据填进去
+# 假设数据是：视频7条，粉丝1734，收入44.49
 lark-cli sheets +cells-set \
-  --spreadsheet-token "IEDWsWjpghNVdnth8a9cBSpQntb" \
-  --sheet-id "ZFSQ5q" \
+  --url "..." \
   --range "F138:H138" \
   --cells '[[{"value":7},{"value":1734},{"value":44.49}]]' \
   --as user
 
-# 3. 验证
-lark-cli sheets +csv-get \
-  --spreadsheet-token "IEDWsWjpghNVdnth8a9cBSpQntb" \
-  --sheet-id "ZFSQ5q" \
-  --range "F138:H138"
+# 5. 完成！整个过程不到 2 分钟
 ```
 
-## 产出物
+### 每天的生活
 
-| 产出 | 示例 |
-|------|------|
-| 抖音数据本地复盘表 | `data/抖音数据复盘.md` |
-| Obsidian 每日日记 | `日记/2026-07-03.md` |
-| 飞书复盘文档 | https://xxx.feishu.cn/docx/xxx |
-| 社群打卡表格已填写 | 成员飞书记录表 → 5组 → 清水湖 ✅ |
-
-## 用时参考
-
-| 步骤 | 首次耗时 | 后续每次耗时 |
-|:----:|:--------:|:------------:|
-| 安装配置 | 30分钟 | — |
-| 抖音登录 | 5分钟（一次性） | — |
-| 每日自动采集 | 自动执行 | 自动执行 |
-| 每周汇总打卡 | — | 5分钟 |
+- **自动采集：** 每天 9 点，电脑自己跑采集脚本，数据记到本地
+- **每周打卡：** 周五/周日，跑几个命令 2 分钟搞定打卡
+- **总结复盘：** 有空打开复盘文档看看自己的进步
