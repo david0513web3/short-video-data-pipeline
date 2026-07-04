@@ -1,0 +1,18 @@
+# 敏感数据
+config*.json
+profile/
+history.jsonl
+
+# Python 虚拟环境
+.venv/
+__pycache__/
+*.pyc
+
+# 数据目录
+data/
+
+# macOS
+.DS_Store
+
+# Obsidian 本地配置
+.obsidian/

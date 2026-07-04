@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+飞书复盘文档 XML 模板
+
+使用方式：
+  lark-cli docs +create --content '<...>' --as user
+
+替换 {} 中的变量即可。
+-->
+<title>每周数据复盘 - {你的名字}</title>
+<p>发布时间：{YYYY-MM-DD HH:mm}</p>
+
+<h2>📊 数据总览</h2>
+
+<table>
+  <tr><td>视频发布总数</td><td>{累计视频数}</td></tr>
+  <tr><td>粉丝总量</td><td>{累计粉丝数}</td></tr>
+  <tr><td>收入总和</td><td>{累计收入} 元</td></tr>
+</table>
+
+<h2>📈 本周新增（对比 {上周日期}）</h2>
+
+<table>
+  <tr><td>新增视频</td><td>{本周新增视频}</td></tr>
+  <tr><td>新增粉丝</td><td>{本周新增粉丝}</td></tr>
+  <tr><td>新增收入</td><td>{本周新增收入} 元</td></tr>
+</table>
+
+<h2>📝 每日写点什么</h2>
+
+<p>（这里填写本周的思考和感悟）</p>
+
+<h2>🎯 下周目标</h2>
+
+<ol>
+  <li>视频目标：___ 条</li>
+  <li>粉丝目标：___</li>
+  <li>收入目标：___ 元</li>
+  <li>每天写点什么：完成 / 未完成</li>
+</ol>
